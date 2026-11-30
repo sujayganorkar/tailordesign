@@ -225,14 +225,14 @@ export function parseJSX(content, filePath) {
           ? cssModuleHover
           : (classStr !== null
               ? /hover:|:hover/i.test(classStr)
-              : (globalCssHover || globalTailwindHover))
+              : (globalCssHover || globalTailwindHover ? null : false)) // unknown: abstain if hover exists somewhere, else definitely missing
       );
       const elHasFocus = hasFocusProp(attrs) || (
         cssModuleFocus !== null
           ? cssModuleFocus
           : (classStr !== null
               ? /focus-visible:|focus:|:focus-visible|:focus\b/i.test(classStr)
-              : (globalCssFocus || globalTailwindFocus))
+              : (globalCssFocus || globalTailwindFocus ? null : false)) // unknown: abstain if focus exists somewhere, else definitely missing
       );
 
       const lower = tagName.toLowerCase();
@@ -265,8 +265,8 @@ export function parseJSX(content, filePath) {
         result.interactiveElements.push({
           type: lower === 'a' ? 'a' : lower,
           raw: '',
-          hasHover: primitive || isBackdrop || hasSpread ? true : (isClickable ? (elHasHover || globalCssHover) : true),
-          hasFocusVisible: primitive || isNonTabbable || isBackdrop || hasSpread ? true : (elHasFocus || globalCssFocus),
+          hasHover: primitive || isBackdrop || hasSpread ? true : (isClickable ? (elHasHover === null ? (globalCssHover || null) : elHasHover) : true),
+          hasFocusVisible: primitive || isNonTabbable || isBackdrop || hasSpread ? true : (elHasFocus === null ? (globalCssFocus || null) : elHasFocus),
         });
       }
 
@@ -385,10 +385,12 @@ function parseJSXRegex(content, filePath) {
   const onClickDivRegex = /<(div|span|p|section|article)[^>]*onClick[^>]*>/gi;
   if (onClickDivRegex.test(content)) result.hasOnClickDiv = true;
 
-  if (/hover:|:hover|onMouseEnter|onMouseOver/i.test(content)) result.hasHover = result.interactiveElements.length === 0 ? true : result.interactiveElements.every(e => e.hasHover);
-  else result.hasHover = false;
-  if (/focus-visible:|focus:|:focus-visible|:focus\b/i.test(content)) result.hasFocusVisible = result.interactiveElements.length === 0 ? true : result.interactiveElements.every(e => e.hasFocusVisible);
-  else result.hasFocusVisible = false;
+  const hasHoverSignal = /hover:|:hover|onMouseEnter|onMouseOver/i.test(content);
+  const hasHoverMiss = result.interactiveElements.some(e => e.hasHover === false);
+  result.hasHover = hasHoverSignal ? !hasHoverMiss : (hasHoverMiss ? false : null);
+  const hasFocusSignal = /focus-visible:|focus:|:focus-visible|:focus\b/i.test(content);
+  const hasFocusMiss = result.interactiveElements.some(e => e.hasFocusVisible === false);
+  result.hasFocusVisible = hasFocusSignal ? !hasFocusMiss : (hasFocusMiss ? false : null);
 
   if (/prefers-reduced-motion|useReducedMotion|reducedMotion|motion-reduce:|motion-safe:/i.test(content)) result.hasReducedMotion = true;
   if (/isLoading|isPending|isFetching|<Skeleton|<Spinner|Skeleton|Spinner|CircularProgress|LinearProgress|skeleton/i.test(content)) result.hasLoadingState = true;

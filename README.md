@@ -173,6 +173,8 @@ Ensure components follow your design system:
 
 ## Install
 
+Requires Node.js 22.18+ (or 24.11+).
+
 ```bash
 npm install -g @sujayganorkar/uiq
 # or use directly
@@ -404,7 +406,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
+        with: { node-version: '22' }
       - run: npx @sujayganorkar/uiq ./src --ci --min-score 80
 ```
 

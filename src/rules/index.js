@@ -78,8 +78,8 @@ export function runRules(parsed, allFiles) {
     // Suppress hover/focus findings for files that delegate to imported components:
     // their states are defined in the component implementation, not inline here.
     const suppressInteractionStates = delegatesInteractionStates;
-    const lackingHover = (parsed.interactiveElements || []).filter(e => !e.hasHover).length;
-    const lackingFocus = (parsed.interactiveElements || []).filter(e => !e.hasFocusVisible).length;
+    const lackingHover = (parsed.interactiveElements || []).filter(e => e.hasHover === false).length;
+    const lackingFocus = (parsed.interactiveElements || []).filter(e => e.hasFocusVisible === false).length;
     if (lackingHover > 0 && !suppressInteractionStates) {
       issues.push({ rule: 'interaction/hover-state', severity: 'error', message: `Found ${lackingHover} interactive element(s) without a hover state.`, file: parsed.filePath });
     }
@@ -198,10 +198,10 @@ export function runRules(parsed, allFiles) {
     }
     // Only require hover/focus-visible in CSS files that look like component stylesheets
     const looksLikeComponentCss = /\b(button|input|textarea|select)\s*[,{]|\ba\s*\{|\.btn\b/i.test(parsed._content || '');
-    if (looksLikeComponentCss && !parsed.hasHover) {
+    if (looksLikeComponentCss && parsed.hasHover === false) {
       issues.push({ rule: 'interaction/hover-state', severity: 'warning', message: 'No :hover styles in CSS.', file: parsed.filePath });
     }
-    if (looksLikeComponentCss && !parsed.hasFocusVisible) {
+    if (looksLikeComponentCss && parsed.hasFocusVisible === false) {
       issues.push({ rule: 'interaction/focus-visible', severity: 'warning', message: 'No :focus-visible styles in CSS.', file: parsed.filePath });
     }
     if (looksLikeComponentCss && parsed.animations && parsed.animations.length > 0 && !parsed.hasMotionTokens) {
@@ -222,7 +222,7 @@ export function runRules(parsed, allFiles) {
       issues.push({ rule: 'motion/reduced-motion', severity: 'error', message: 'Flutter animations but no reduced motion handling.', file: parsed.filePath });
     }
     const isMobileDart = isMobileOnly(parsed._content || '');
-    if (!isMobileDart && parsed.interactiveElements && parsed.interactiveElements.length > 0 && !parsed.hasHover) {
+    if (!isMobileDart && parsed.interactiveElements && parsed.interactiveElements.length > 0 && parsed.hasHover === false) {
       issues.push({ rule: 'interaction/hover-state', severity: 'warning', message: `Flutter has ${parsed.interactiveElements.length} interactive widget(s) but no hover handling.`, file: parsed.filePath });
     }
     if (!isMobileDart && parsed.interactiveElements && parsed.interactiveElements.length > 0 && !parsed.hasFocus) {
